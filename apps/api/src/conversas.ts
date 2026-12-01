@@ -3,19 +3,12 @@ import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { Router, type Request, type Response } from "express";
 import { validarDefinicao } from "@syncra/shared";
 import { contextoDaConta } from "./contexto.js";
+import { rota as rotaBase } from "./http.js";
 import { db } from "./db/client.js";
 import { bots, botVersoes, conversas, mensagens } from "./db/schema.js";
 
 export const conversasRouter: Router = Router();
-
-function rota(handler: (req: Request, res: Response) => Promise<void>) {
-  return (req: Request, res: Response) => {
-    void handler(req, res).catch((erro) => {
-      console.error("Erro na rota de conversas:", erro);
-      if (!res.headersSent) res.status(500).json({ erro: "Erro interno." });
-    });
-  };
-}
+const rota = (fn: (req: Request, res: Response) => Promise<void>) => rotaBase("conversas", fn);
 
 export async function conversaDaConta(id: string, contaId: string) {
   const [registro] = await db.select({ conversa: conversas, versao: botVersoes })

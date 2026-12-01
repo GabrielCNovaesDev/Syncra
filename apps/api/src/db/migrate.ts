@@ -19,6 +19,8 @@ const { runMigrations } = await getMigrations(auth.options);
 await runMigrations();
 const authLink = readFileSync(join(dir, "../../drizzle/0002_auth_link.sql"), "utf8");
 await sql.unsafe(authLink);
+const evolucao = readFileSync(join(dir, "../../drizzle/0003_evolucao_unidade2.sql"), "utf8");
+await sql.unsafe(evolucao);
 await sql.end();
 await authPool.end();
 console.log("Tabelas Better Auth e vínculo de conta atualizados.");

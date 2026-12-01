@@ -75,6 +75,8 @@ export const bots = pgTable("bots", {
   versaoPublicadaId: uuid("versao_publicada_id"),
   origemCatalogoId: uuid("origem_catalogo_id"),
   ativo: boolean("ativo").notNull(),
+  slugPublico: text("slug_publico").unique(),
+  linkPublicoAtivo: boolean("link_publico_ativo").notNull().default(false),
   criadoEm: timestamptz("criado_em").notNull(),
   excluidoEm: timestamptz("excluido_em"),
 });
@@ -109,6 +111,7 @@ export const catalogoItens = pgTable("catalogo_itens", {
   precoCentavos: integer("preco_centavos").notNull(),
   publicado: boolean("publicado").notNull(),
   publicadoEm: timestamptz("publicado_em"),
+  autorContaId: uuid("autor_conta_id").references(() => contas.id),
 });
 
 export const aquisicoes = pgTable("aquisicoes", {
@@ -136,6 +139,7 @@ export const conversas = pgTable(
       .notNull()
       .references(() => botVersoes.id),
     canal: text("canal").notNull(),
+    origem: text("origem").notNull().default("estudio"),
     identificadorExterno: text("identificador_externo"),
     noAtual: text("no_atual"),
     variaveis: jsonb("variaveis").notNull().default({}),

@@ -3,10 +3,13 @@ import Anthropic from "@anthropic-ai/sdk";
 import { aposRespostaIa, interpretarTurno, type EstadoConversa } from "@syncra/engine";
 import type { DefinicaoBot, NoBot } from "@syncra/shared";
 import { desc, eq } from "drizzle-orm";
-import type { Socket } from "socket.io";
 import { conversaDaConta } from "./conversas.js";
 import { db } from "./db/client.js";
 import { conversas, mensagens } from "./db/schema.js";
+import { registrarConsumo, verificarTeto } from "./limites.js";
+
+/** O que o motor precisa para devolver mensagens: um socket ou um coletor HTTP. */
+export type Emissor = { emit: (evento: string, dados: unknown) => unknown };
 
 type NoIa = Extract<NoBot, { tipo: "ia" }>;
 export type ResponderIa = (
@@ -29,7 +32,12 @@ async function responderIa(
   const chave = process.env.ANTHROPIC_API_KEY;
   const modelo = no.modelo === "modelo-rapido"
     ? process.env.ANTHROPIC_MODEL_FAST : process.env.ANTHROPIC_MODEL_QUALITY;
-  if (!chave || !modelo) throw new Error("Configure ANTHROPIC_API_KEY e os modelos na API para usar nós de IA.");
+  if (!chave || !modelo) {
+    // A IA é opcional: sem chave configurada, a etapa responde um aviso e o fluxo segue.
+    const aviso = "(Esta etapa usa IA, que não está habilitada nesta instalação. O fluxo continua.)";
+    aoDelta(aviso);
+    return { texto: aviso, tokensEntrada: 0, tokensSaida: 0 };
+  }
 
   const recentes = await db.select({ papel: mensagens.papel, conteudo: mensagens.conteudo })
     .from(mensagens).where(eq(mensagens.conversaId, conversaId))
@@ -71,7 +79,7 @@ export async function avancarConversa(
   conversaId: string,
   contaId: string,
   texto: string | undefined,
-  socket: Socket,
+  socket: Emissor,
   gerarResposta: ResponderIa = responderIa,
 ) {
   const registro = await conversaDaConta(conversaId, contaId);
@@ -89,6 +97,9 @@ export async function avancarConversa(
   if (estado.estado !== "aguardando_entrada" && texto !== undefined) {
     throw new Error("A conversa não está aguardando uma resposta.");
   }
+
+  await verificarTeto(contaId);
+  await registrarConsumo(contaId, registro.conversa.botId);
 
   let entrada = texto?.trim();
   for (let passo = 0; passo < 40; passo += 1) {

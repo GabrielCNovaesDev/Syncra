@@ -3,19 +3,13 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { Router, type Request, type Response } from "express";
 import { validarDefinicao } from "@syncra/shared";
 import { contextoDaConta } from "./contexto.js";
+import { rota as rotaBase } from "./http.js";
+import { verificarLimiteDeBots } from "./limites.js";
 import { db } from "./db/client.js";
 import { bots, botVersoes } from "./db/schema.js";
 
 export const botsRouter: Router = Router();
-
-function rota(handler: (req: Request, res: Response) => Promise<void>) {
-  return (req: Request, res: Response) => {
-    void handler(req, res).catch((erro) => {
-      console.error("Erro na rota de bots:", erro);
-      if (!res.headersSent) res.status(500).json({ erro: "Erro interno." });
-    });
-  };
-}
+const rota = (fn: (req: Request, res: Response) => Promise<void>) => rotaBase("bots", fn);
 
 function idDaRota(req: Request): string | null {
   const id = req.params.id;
@@ -52,6 +46,7 @@ botsRouter.post("/", rota(async (req, res) => {
   if (!contexto) { res.sendStatus(401); return; }
   const validacao = validarDefinicao(req.body);
   if (!validacao.ok) { res.status(400).json(validacao); return; }
+  await verificarLimiteDeBots(contexto.conta.id);
   const id = randomUUID();
   const versaoId = randomUUID();
   const agora = new Date();
