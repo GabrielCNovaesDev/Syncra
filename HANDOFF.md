@@ -123,3 +123,9 @@ O repositório fixa `pnpm@9.15.0`. Prefira comandos com `corepack pnpm` para evi
 - Toda leitura futura de dados de negócio deve ser isolada por `conta_id`.
 - Chaves de IA e demais segredos permanecem apenas no backend e fora do Git.
 - Conversas devem ficar presas à versão do bot com que começaram.
+
+## Deploy em um só serviço (Railway)
+
+- `railway.json` na raiz: o build gera o front (`apps/web/dist`) e o start roda `db:migrate`, `db:seed` e a API.
+- Com `SERVIR_WEB=1` a API também entrega o front no mesmo domínio (cookies first-party, Socket.IO direto, link público e widget funcionando).
+- Variáveis do serviço: `DATABASE_URL` (referência ao Postgres do Railway), `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `WEB_ORIGIN` e `WEB_PUBLIC_URL` (as três com o domínio público), `MERCADOPAGO_WEBHOOK_SECRET` e `SERVIR_WEB=1`.

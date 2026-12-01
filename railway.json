@@ -1,0 +1,13 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "RAILPACK",
+    "buildCommand": "pnpm --filter @syncra/web build"
+  },
+  "deploy": {
+    "startCommand": "pnpm --filter @syncra/api db:migrate && pnpm --filter @syncra/api db:seed && pnpm --filter @syncra/api start",
+    "healthcheckPath": "/api/planos",
+    "healthcheckTimeout": 120,
+    "restartPolicyType": "ON_FAILURE"
+  }
+}

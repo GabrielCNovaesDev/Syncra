@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import cors from "cors";
 import express from "express";
 import { toNodeHandler } from "better-auth/node";
@@ -61,5 +64,18 @@ export function criarApp(): express.Express {
   app.use("/api/pagamentos", pagamentosRouter);
   app.use("/api/metricas", metricasContaRouter);
   app.use("/api/lgpd", lgpdRouter);
+  servirWeb(app);
   return app;
+}
+
+/** Em produção (SERVIR_WEB=1) a API também entrega o front: um só domínio, cookies first-party e WebSocket direto. */
+function servirWeb(app: express.Express) {
+  if (process.env.SERVIR_WEB !== "1") return;
+  const pasta = process.env.WEB_DIST ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../web/dist");
+  if (!existsSync(path.join(pasta, "index.html"))) {
+    console.warn(`SERVIR_WEB=1, mas o build do front não foi encontrado em ${pasta}.`);
+    return;
+  }
+  app.use(express.static(pasta, { index: false, maxAge: "1h" }));
+  app.get(/^\/(?!api\/|socket\.io\/).*/, (_req, res) => res.sendFile(path.join(pasta, "index.html")));
 }
