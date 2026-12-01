@@ -42,6 +42,14 @@ determinísticos continuam funcionando.
 O botão **Histórico** compara versões e restaura uma definição antiga criando uma nova versão.
 O painel de validação destaca etapas inalcançáveis e caminhos sem encerramento.
 
+### Catálogo, planos, métricas e link público
+
+- `/app/marketplace` lê o catálogo do banco; "Publicar um bot" envia a versão mais recente.
+- `/app/assinatura` mostra plano, consumo e checkout sandbox (`MERCADOPAGO_WEBHOOK_SECRET` obrigatório na API).
+- `/app/bots/:id/metricas` mostra o funil do fluxo; "Compartilhar" no painel liga o link `/b/:slug` e gera o `<script>` do widget.
+- `/app/privacidade` mostra retenção (90 dias), exporta os dados da conta e apaga o que venceu.
+- Testes da API: `pnpm db:migrate && pnpm db:seed && pnpm test:api`.
+
 ## Monorepo
 
 - `packages/shared` — Zod + validador V-01..V-08

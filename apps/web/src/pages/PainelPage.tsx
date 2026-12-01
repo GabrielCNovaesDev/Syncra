@@ -1,7 +1,8 @@
-import { useEffect, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon, WhatsAppGlyph, type NomeIcone } from "../components/Icon";
-import { ITENS_MARKETPLACE, carregarAdquiridos, formatarPreco } from "../data/marketplace";
+import { CompartilharModal } from "../components/CompartilharModal";
+import { api } from "../lib/api";
 import { useIntegracoesStore } from "../store/integracoes";
 import { useSessaoStore } from "../store/sessao";
 import { useStudioStore } from "../store/studio";
@@ -22,17 +23,28 @@ export function PainelPage() {
   const carregarLista = useBotsStore((s) => s.carregarLista);
   const usuario = useSessaoStore((s) => s.usuario);
   const whatsapp = useIntegracoesStore((s) => s.whatsapp);
-  const adquiridos = carregarAdquiridos();
-  const sugestoes = ITENS_MARKETPLACE.filter((i) => !adquiridos.includes(i.id)).slice(0, 3);
+  const [sugestoes, setSugestoes] = useState<{ id: string; titulo: string; categoria: string; aquisicoes: number }[]>([]);
+  const [adquiridos, setAdquiridos] = useState(0);
+  const [plano, setPlano] = useState<{ plano: { nome: string }; uso: { mensagens: number; teto: number | null } } | null>(null);
+  const [metrica, setMetrica] = useState<{ conversas: number; taxaConclusao: number } | null>(null);
+  const [compartilhando, setCompartilhando] = useState<{ id: string; nome: string } | null>(null);
 
   useEffect(() => {
     void carregarLista().catch((erro) => toast.erro("Não foi possível carregar seus bots", String(erro)));
+    void Promise.all([
+      api<{ itens: { id: string; titulo: string; categoria: string; aquisicoes: number }[] }>("/api/catalogo"),
+      api<{ adquiridos: unknown[] }>("/api/catalogo/minha-conta"),
+      api<{ plano: { nome: string }; uso: { mensagens: number; teto: number | null } }>("/api/assinatura"),
+      api<{ conversas: number; taxaConclusao: number }>("/api/metricas"),
+    ]).then(([cat, minha, ass, met]) => {
+      setSugestoes(cat.itens.slice(0, 3)); setAdquiridos(minha.adquiridos.length); setPlano(ass); setMetrica(met);
+    }).catch(() => undefined);
   }, [carregarLista]);
 
   const passos: { feito: boolean; titulo: string; para: string; icone: NomeIcone }[] = [
     { feito: bots.length > 0, titulo: "Salve seu primeiro fluxo", para: "/app/studio?novo=1", icone: "workflow" },
     { feito: Boolean(ativoId) && valida, titulo: "Deixe o fluxo sem pendências", para: "/app/studio", icone: "shield" },
-    { feito: adquiridos.length > 0, titulo: "Explore um modelo do marketplace", para: "/app/marketplace", icone: "store" },
+    { feito: adquiridos > 0, titulo: "Adquira um modelo do marketplace", para: "/app/marketplace", icone: "store" },
     { feito: Boolean(whatsapp), titulo: "Conecte o WhatsApp", para: "/app/integracoes", icone: "plug" },
   ];
   const progresso = passos.filter((p) => p.feito).length;
@@ -117,6 +129,12 @@ export function PainelPage() {
           <strong className="stat-word">{ativoId && valida ? "Pronto" : "Pendente"}</strong>
           <small>{ativoId && valida ? "Regras V-01 a V-08 atendidas" : "Crie e salve um fluxo válido"}</small>
         </div>
+        <Link to="/app/assinatura" className="stat-card stat-link">
+          <span className="stat-icon blue"><Icon name="wallet" size={17} /></span>
+          <span className="stat-label">Plano {plano?.plano.nome ?? ""}</span>
+          <strong className="stat-word">{plano ? `${plano.uso.mensagens}${plano.uso.teto ? `/${plano.uso.teto}` : ""}` : "—"}</strong>
+          <small>{metrica ? `mensagens no mês · ${metrica.conversas} conversas, ${metrica.taxaConclusao}% concluídas` : "mensagens no mês"}</small>
+        </Link>
         <Link to="/app/integracoes" className="stat-card stat-link">
           <span className={whatsapp ? "stat-icon whatsapp" : "stat-icon blue"}>
             <WhatsAppGlyph size={17} />
@@ -137,11 +155,17 @@ export function PainelPage() {
             <span className="outline-tag">{bots.length} salvos</span>
           </div>
           {bots.length === 0 ? <p>Nenhum bot salvo ainda.</p> : bots.map((bot) => (
-            <Link className="draft-row" to={`/app/studio?bot=${bot.id}`} key={bot.id}>
-              <span className="draft-icon"><Icon name="bot" size={22} /></span>
-              <div><strong>{bot.nome}</strong><small>Abra para editar e salvar uma nova versão</small></div>
-              <span className="icon-link" aria-hidden="true"><Icon name="arrowUpRight" size={15} /></span>
-            </Link>
+            <div className="draft-row-wrap" key={bot.id}>
+              <Link className="draft-row" to={`/app/studio?bot=${bot.id}`}>
+                <span className="draft-icon"><Icon name="bot" size={22} /></span>
+                <div><strong>{bot.nome}</strong><small>Abra para editar e salvar uma nova versão</small></div>
+                <span className="icon-link" aria-hidden="true"><Icon name="arrowUpRight" size={15} /></span>
+              </Link>
+              <div className="ev-bot-actions">
+                <button type="button" className="button button-ghost ev-mini" onClick={() => setCompartilhando({ id: bot.id, nome: bot.nome })}>Compartilhar</button>
+                <Link className="button button-ghost ev-mini" to={`/app/bots/${bot.id}/metricas`}>Métricas</Link>
+              </div>
+            </div>
           ))}
           <div className="panel-footer">
             Cada salvamento cria uma versão imutável no servidor.
@@ -160,25 +184,16 @@ export function PainelPage() {
           </div>
           <div className="suggestion-list">
             {sugestoes.map((item) => (
-              <Link
-                key={item.id}
-                to="/app/marketplace"
-                className="suggestion-row"
-                style={{ "--item-color": item.cor } as CSSProperties}
-              >
-                <span className="item-icon">
-                  <Icon name={item.icone} size={16} />
-                </span>
-                <div>
-                  <strong>{item.nome}</strong>
-                  <small>{item.categoria}</small>
-                </div>
-                <span className="price-tag">{formatarPreco(item.precoMensal)}</span>
+              <Link key={item.id} to="/app/marketplace" className="suggestion-row">
+                <span className="item-icon"><Icon name="store" size={16} /></span>
+                <div><strong>{item.titulo}</strong><small>{item.categoria} · {item.aquisicoes} aquisições</small></div>
+                <span className="price-tag">Grátis</span>
               </Link>
             ))}
           </div>
         </section>
       </div>
+      {compartilhando ? <CompartilharModal botId={compartilhando.id} nome={compartilhando.nome} aoFechar={() => setCompartilhando(null)} /> : null}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import "./styles/base.css";
 import "./styles/studio.css";
 import "./styles/pages.css";
 import "./styles/landing.css";
+import "./styles/evolucao.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

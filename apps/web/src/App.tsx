@@ -12,6 +12,9 @@ const carregarPainel = () => import("./pages/PainelPage");
 const carregarStudio = () => import("./pages/StudioPage");
 const carregarMarketplace = () => import("./pages/MarketplacePage");
 const carregarIntegracoes = () => import("./pages/IntegracoesPage");
+const carregarAssinatura = () => import("./pages/AssinaturaPage");
+const carregarMetricas = () => import("./pages/MetricasPage");
+const carregarPrivacidade = () => import("./pages/PrivacidadePage");
 
 const PainelPage = lazy(() => carregarPainel().then((m) => ({ default: m.PainelPage })));
 const StudioPage = lazy(() => carregarStudio().then((m) => ({ default: m.StudioPage })));
@@ -22,6 +25,11 @@ const IntegracoesPage = lazy(() =>
   carregarIntegracoes().then((m) => ({ default: m.IntegracoesPage })),
 );
 
+const AssinaturaPage = lazy(() => carregarAssinatura().then((m) => ({ default: m.AssinaturaPage })));
+const MetricasPage = lazy(() => carregarMetricas().then((m) => ({ default: m.MetricasPage })));
+const PrivacidadePage = lazy(() => carregarPrivacidade().then((m) => ({ default: m.PrivacidadePage })));
+const ChatPublicoPage = lazy(() => import("./pages/ChatPublicoPage").then((m) => ({ default: m.ChatPublicoPage })));
+
 /** Baixa os chunks do app em segundo plano para a navegação não mostrar carregamento. */
 function usePreCarregarPaginas() {
   useEffect(() => {
@@ -30,6 +38,7 @@ function usePreCarregarPaginas() {
       void carregarStudio();
       void carregarMarketplace();
       void carregarIntegracoes();
+      void carregarAssinatura();
     };
     if ("requestIdleCallback" in window) {
       const id = window.requestIdleCallback(precarregar, { timeout: 2500 });
@@ -49,11 +58,15 @@ export function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/entrar" element={<LoginPage />} />
+        <Route path="/b/:slug" element={<Suspense fallback={null}><ChatPublicoPage /></Suspense>} />
         <Route path="/app" element={<RotaProtegida />}>
           <Route index element={<PainelPage />} />
           <Route path="studio" element={<StudioPage />} />
           <Route path="marketplace" element={<MarketplacePage />} />
           <Route path="integracoes" element={<IntegracoesPage />} />
+          <Route path="assinatura" element={<AssinaturaPage />} />
+          <Route path="privacidade" element={<PrivacidadePage />} />
+          <Route path="bots/:id/metricas" element={<MetricasPage />} />
         </Route>
         <Route path="/studio" element={<Navigate to="/app/studio" replace />} />
         <Route path="/catalogo" element={<Navigate to="/app/marketplace" replace />} />
@@ -82,6 +95,8 @@ const NAVEGACAO: { para: string; rotulo: string; icone: NomeIcone; fim?: boolean
   { para: "/app/studio", rotulo: "Estúdio", icone: "workflow" },
   { para: "/app/marketplace", rotulo: "Marketplace", icone: "store" },
   { para: "/app/integracoes", rotulo: "Integrações", icone: "plug" },
+  { para: "/app/assinatura", rotulo: "Plano e consumo", icone: "wallet" },
+  { para: "/app/privacidade", rotulo: "Privacidade", icone: "shield" },
 ];
 
 const TITULOS: Record<string, string> = {
@@ -89,6 +104,8 @@ const TITULOS: Record<string, string> = {
   "/app/studio": "Estúdio",
   "/app/marketplace": "Marketplace",
   "/app/integracoes": "Integrações",
+  "/app/assinatura": "Plano e consumo",
+  "/app/privacidade": "Privacidade",
 };
 
 function AppShell() {
@@ -177,7 +194,7 @@ function AppShell() {
       <div className="app-content">
         <header className="topbar">
           <span className="breadcrumb">
-            {usuario.empresa} <span>/</span> {TITULOS[location.pathname] ?? "Syncra Bot"}
+            {usuario.empresa} <span>/</span> {TITULOS[location.pathname] ?? (location.pathname.endsWith("/metricas") ? "Métricas" : "Syncra Bot")}
           </span>
           <div className="topbar-right">
             <button type="button" className="topbar-logout" onClick={aoSair} aria-label="Sair">

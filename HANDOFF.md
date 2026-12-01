@@ -1,6 +1,6 @@
 # Handoff do projeto Syncra Bot
 
-Atualizado em 10 de novembro de 2026.
+Atualizado em 1 de dezembro de 2026.
 
 ## Evolução E2 e E3
 
@@ -18,6 +18,19 @@ Atualizado em 10 de novembro de 2026.
 - Sem `ANTHROPIC_API_KEY`, os nós determinísticos funcionam; a chamada externa de IA permanece sem validação real neste ambiente.
 - O histórico permite comparar definições e restaurar uma versão antiga como nova versão, preservando as anteriores.
 - O estúdio marca etapas inalcançáveis e caminhos que não chegam ao encerramento.
+
+## Evolução E5, E7, E8 e LGPD (dezembro de 2026)
+
+A IA externa ficou **opcional e fora do escopo**: o nó `ia` continua no formato canônico, mas sem `ANTHROPIC_API_KEY` ele responde um aviso e o fluxo segue. As funcionalidades abaixo compensam isso e usam só o motor e o banco.
+
+- **Catálogo real (E7):** `GET/POST /api/catalogo`, `GET /api/catalogo/:id`, `POST /api/catalogo/:id/adquirir`. A vitrine mostra só a estrutura do fluxo; adquirir copia a definição para um bot novo da conta (`origem_catalogo_id`), uma vez por conta. Itens são gratuitos nesta fase. `pnpm db:seed` publica 3 bots oficiais.
+- **Planos, teto e assinatura (E5/E8):** `GET /api/planos`, `GET /api/assinatura`, `POST /api/assinatura/checkout`, `POST /api/assinatura/:id/simular-pagamento`, `POST /api/pagamentos/webhook`. O webhook confere HMAC-SHA256 sobre o corpo bruto e grava `id_evento` único (reenvio não repete efeito). O teto de mensagens é checado antes de cada turno e o limite de bots antes de criar/adquirir (HTTP 402).
+- **Métricas por bot:** `GET /api/bots/:id/metricas` (conversas, conclusão, funil por etapa, abandono, últimos 30 dias) e `GET /api/bots/:id/contatos.csv` (variáveis coletadas, com proteção contra fórmulas em planilha).
+- **Link público e widget:** `POST /api/bots/:id/link-publico` liga o link e publica a versão mais recente. O visitante conversa em `/b/:slug` ou pelo `widget.js`, com consentimento obrigatório, token por conversa (só o hash fica no banco) e limite de requisições por IP.
+- **LGPD:** expurgo automático de `expurgo_em` vencido a cada hora, exportação e exclusão pelo responsável (`/api/lgpd/*`) e acesso/eliminação pelo próprio visitante.
+- Migração `0003_evolucao_unidade2.sql` (colunas de link público, origem da conversa, autoria do catálogo e índices únicos).
+- Testes de API: `pnpm test:api` (precisa de Postgres com `db:migrate` e `db:seed`); 19 testes.
+- Continua simulado: WhatsApp (Meta) e a landing demonstrativa. Cobrança real por bot depende do split do Mercado Pago.
 
 ## Objetivo do produto
 
