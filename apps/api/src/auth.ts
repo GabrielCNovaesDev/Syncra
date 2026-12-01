@@ -14,7 +14,7 @@ export const authPool = new Pool({
 export const auth = betterAuth({
   database: authPool,
   secret,
-  baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3001",
-  trustedOrigins: [process.env.WEB_ORIGIN ?? "http://localhost:5173"],
+  baseURL: process.env.BETTER_AUTH_URL ?? process.env.RENDER_EXTERNAL_URL ?? "http://localhost:3001",
+  trustedOrigins: [process.env.WEB_ORIGIN ?? process.env.RENDER_EXTERNAL_URL ?? "http://localhost:5173"],
   emailAndPassword: { enabled: true },
 });

@@ -18,7 +18,7 @@ import { widgetRouter } from "./widget.js";
 
 export function criarApp(): express.Express {
   const app = express();
-  const origin = process.env.WEB_ORIGIN ?? "http://localhost:5173";
+  const origin = process.env.WEB_ORIGIN ?? process.env.RENDER_EXTERNAL_URL ?? "http://localhost:5173";
   app.set("trust proxy", 1);
 
   // Rotas abertas ao site do cliente (widget): qualquer origem, sem cookies.

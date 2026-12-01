@@ -129,3 +129,9 @@ O repositório fixa `pnpm@9.15.0`. Prefira comandos com `corepack pnpm` para evi
 - `railway.json` na raiz: o build gera o front (`apps/web/dist`) e o start roda `db:migrate`, `db:seed` e a API.
 - Com `SERVIR_WEB=1` a API também entrega o front no mesmo domínio (cookies first-party, Socket.IO direto, link público e widget funcionando).
 - Variáveis do serviço: `DATABASE_URL` (referência ao Postgres do Railway), `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `WEB_ORIGIN` e `WEB_PUBLIC_URL` (as três com o domínio público), `MERCADOPAGO_WEBHOOK_SECRET` e `SERVIR_WEB=1`.
+
+## Deploy gratuito (Render)
+
+- `render.yaml` na raiz cria o serviço web `syncra-bot` e o PostgreSQL `syncra-db` (plano free; o banco gratuito do Render expira em 30 dias).
+- A URL pública vem de `RENDER_EXTERNAL_URL`, usada como fallback de `BETTER_AUTH_URL`, `WEB_ORIGIN` e `WEB_PUBLIC_URL`.
+- No plano free o serviço dorme depois de 15 minutos sem acesso; a primeira visita leva cerca de 1 minuto.

@@ -28,7 +28,7 @@ function scriptDoWidget(urlApp: string): string {
 }
 
 widgetRouter.get("/widget.js", (_req, res) => {
-  const urlApp = (process.env.WEB_PUBLIC_URL ?? process.env.WEB_ORIGIN ?? "http://localhost:5173").replace(/\/$/, "");
+  const urlApp = (process.env.WEB_PUBLIC_URL ?? process.env.WEB_ORIGIN ?? process.env.RENDER_EXTERNAL_URL ?? "http://localhost:5173").replace(/\/$/, "");
   res.type("application/javascript; charset=utf-8");
   res.setHeader("Cache-Control", "public, max-age=300");
   res.setHeader("Access-Control-Allow-Origin", "*");
